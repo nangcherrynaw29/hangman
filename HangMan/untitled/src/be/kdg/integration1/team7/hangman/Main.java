@@ -9,6 +9,7 @@ public class Main {
         Afficheur.afficherWelcome();
         waitForKeyPress(); // Attend que l'utilisateur appuie sur une touche pour commencer le jeu
 
+        //test gitlab
         Afficheur.afficherSignup();
         Afficheur.afficherRules();
         Afficheur.afficherGames();
