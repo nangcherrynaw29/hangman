@@ -3,12 +3,10 @@ import java.sql.*;
 import java.util.Scanner;
 
 public class DBConnectionTest {
-    private static final String JDBC_URL = "jdbc:postgresql://localhost:5432/ascii7";
-    private static final String USERNAME = "postgres";
-    private static final String PASSWORD = "Student_1234";
 
     public static void main(String[] args) {
-        try (Connection connection = DriverManager.getConnection(JDBC_URL, USERNAME, PASSWORD)) {
+        try (Connection connection = DriverManager.getConnection("jdbc:postgresql://localhost:5432/ascii7",
+                "postgres", "Student_1234")) {
             createLeaderboardTable(connection);
 
             Scanner scanner = new Scanner(System.in);
@@ -63,35 +61,45 @@ public class DBConnectionTest {
              ResultSet resultSet = preparedStatement.executeQuery()) {
 
             System.out.println("Top 5 High Scores:");
+            System.out.println("                         LEADERBOARD                              ");
+            System.out.println(" ================|===========================|=========");
+            System.out.println(" Player          |" + "  gameEndTime              |" + "  score");
+            System.out.println(" ================|===========================|=========");
+
             while (resultSet.next()) {
                 String playerName = resultSet.getString("player_name");
                 Timestamp gameEndTime = resultSet.getTimestamp("game_end_time");
                 int score = resultSet.getInt("score");
-                System.out.printf("Player: %-10s | Date: %-19s | Score: %5d%n", playerName, gameEndTime, score);
+                System.out.printf(" %-15s | %-25s | %7d%n", playerName, gameEndTime, score);
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
     }
+
     private static void filterHighscores(Connection connection, String playerName) {
-        String selectQuery = "SELECT player_name, game_end_time, score FROM INT_leaderboard " +
-                "WHERE player_name = ? ORDER BY score DESC, game_end_time ASC LIMIT 5";
+        String selectQuery = "SELECT DISTINCT player_name, game_end_time, score FROM INT_leaderboard " +
+                "WHERE player_name = ? ORDER BY score DESC, game_end_time DESC FETCH NEXT 5 ROWS WITH TIES";
 
         try (PreparedStatement preparedStatement = connection.prepareStatement(selectQuery)) {
             preparedStatement.setString(1, playerName);
 
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 System.out.println("Top 5 High Scores for " + playerName + ":");
+                System.out.println("                         LEADERBOARD                              ");
+                System.out.println(" ================|===========================|=========");
+                System.out.println(" Player          |" + "  gameEndTime              |" + "  score");
+                System.out.println(" ================|===========================|=========");
+
                 while (resultSet.next()) {
-                    playerName = resultSet.getString("player_name");
+                    String playerNameResult = resultSet.getString("player_name");
                     Timestamp gameEndTime = resultSet.getTimestamp("game_end_time");
                     int score = resultSet.getInt("score");
-                    System.out.printf("Date: %-19s | Score: %5d%n", gameEndTime, score);
+                    System.out.printf(" %-15s | %-25s | %7d%n", playerNameResult, gameEndTime, score);
                 }
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
+    }
 }
-}
-
