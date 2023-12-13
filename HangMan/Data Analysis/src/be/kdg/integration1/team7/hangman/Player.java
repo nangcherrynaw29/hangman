@@ -37,7 +37,7 @@ public class Player {
         this.lastName = lastName;
     }
 
-    /*static class selectfirstName {
+ static class selectfirstName {
         public static String choosefirstName() {
             Scanner keyboard = new Scanner(System.in);
             System.out.print("Please enter your firstName: ");
@@ -50,5 +50,5 @@ public class Player {
             System.out.print("Please enter your lastName: ");
             return keyboard.nextLine();
         }
-    }*/
+    }
 }
