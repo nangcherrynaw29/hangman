@@ -8,7 +8,7 @@ public class HangmanGame {
         Scanner scanner = new Scanner(System.in);
         Random rand = new Random();
 
-        String words = "";
+        String words ;
         int gameState = 1;
         String input;
 
@@ -19,13 +19,9 @@ public class HangmanGame {
                 displayWelcome();
                 waitForKeyPressNext();
                 recordAndDisplayScores(connection, scanner);
-
                 List<String> wordsList = getWordsFromDatabase(connection);
-
                 StringBuilder wordHide;
-
-                Player player1 = new Player();
-
+                //Player player1 = new Player();
                 displayRules();
                 waitForKeyPressNext();
 
@@ -39,6 +35,7 @@ public class HangmanGame {
                     words = wordsList.get(level1);
                     wordHide = new StringBuilder("_ _ _ _ _ _");
                 } else if (gameState == 2) {
+
                     int level2 = rand.nextInt(25) + 26;
                     words = wordsList.get(level2);
                     wordHide = new StringBuilder("_ _ _ _ _ _ _ _");
@@ -133,20 +130,20 @@ public class HangmanGame {
 
 
     public static List<String> getWordsFromDatabase (Connection connection){
-                List<String> words = new ArrayList<>();
+        List<String> words = new ArrayList<>();
 
-                try (Statement statement = connection.createStatement()) {
-                    ResultSet resultSet = statement.executeQuery("SELECT word FROM int_game");
-                    while (resultSet.next()) {
-                        String mot = resultSet.getString(1);  // Utiliser l'indice de colonne (1-based) au lieu du nom
-                        words.add(mot);
-                    }
-                } catch (SQLException exception) {
-                    exception.printStackTrace();
-                }
-
-                return words;
+        try (Statement statement = connection.createStatement()) {
+            ResultSet resultSet = statement.executeQuery("SELECT word FROM int_game");
+            while (resultSet.next()) {
+                String mot = resultSet.getString(1);  // Utiliser l'indice de colonne (1-based) au lieu du nom
+                words.add(mot);
             }
+        } catch (SQLException exception) {
+            exception.printStackTrace();
+        }
+
+        return words;
+    }
 
 
 
@@ -301,7 +298,7 @@ public class HangmanGame {
     public static void displayWelcome()
     {
         System.out.println(
-                        "╔════════════════════════════════════════════════════════════════════════════════╗\n" +
+                "╔════════════════════════════════════════════════════════════════════════════════╗\n" +
                         "║        ██╗  ██╗ █████╗ ███╗   ██╗ ██████╗ ███╗   ███╗ █████╗ ███╗   ██╗        ║\n" +
                         "║        ██║  ██║██╔══██╗████╗  ██║██╔════╝ ████╗ ████║██╔══██╗████╗  ██║        ║\n" +
                         "║        ███████║███████║██╔██╗ ██║██║  ███╗██╔████╔██║███████║██╔██╗ ██║        ║\n" +
