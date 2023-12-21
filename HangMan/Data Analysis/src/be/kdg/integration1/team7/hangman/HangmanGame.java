@@ -3,7 +3,8 @@ package be.kdg.integration1.team7.hangman;
 import java.sql.*;
 import java.util.*;
 
-public class HangmanGame {
+public class
+HangmanGame {
 
     public static void main(String[] args) {
 
