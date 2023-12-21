@@ -108,9 +108,9 @@ public class HangmanGame {
                     }
 
 
-                    savePlayerProgress(connection, playerName, gameState, words, incorrectLetter,
-                            new Timestamp(System.currentTimeMillis() / 1000 * 1000),
-                            new Timestamp(System.currentTimeMillis()), score);
+                    saveGameProgress(connection, playerName, incorrectLetter,      new Timestamp(System.currentTimeMillis() / 1000 * 1000), new Timestamp(System.currentTimeMillis()), score);
+                    saveGuessProgress(connection, playerName, gameState, words, incorrectLetter);
+
 
 
 
@@ -256,6 +256,7 @@ public class HangmanGame {
         createLeaderboardTable(connection);
         createSaveGameTable(connection);
         createGameTable(connection);
+        createSaveGuessTable(connection);
         insertWords(connection, getWordsListLevel1(), 1);
         insertWords(connection, getWordsListLevel2(), 2);
         insertWords(connection, getWordsListLevel3(), 3);
@@ -268,11 +269,30 @@ public class HangmanGame {
     private static void createSaveGameTable(Connection connection) {
         try (Statement statement = connection.createStatement()) {
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS int_SaveGame " +
-                    "(playerName VARCHAR(50), gameState INT, current_word VARCHAR(255), incorrectLetter VARCHAR(255), tries INT, game_start_time TIMESTAMP, game_end_time TIMESTAMP, duration INTERVAL, score INT)");
+                    "(playerName VARCHAR(50) PRIMARY KEY, " +
+                    "tries INT, " +
+                    "game_start_time TIMESTAMP, " +
+                    "game_end_time TIMESTAMP, " +
+                    "duration INTERVAL, " +
+                    "score INT)");
         } catch (SQLException e) {
             throw new RuntimeException("Error createSaveGameTable", e);
         }
     }
+
+    private static void createSaveGuessTable(Connection connection) {
+        try (Statement statement = connection.createStatement()) {
+            statement.executeUpdate("CREATE TABLE IF NOT EXISTS SaveGuess " +
+                    "(playerName VARCHAR(50), " +
+                    "gameState INT, " +
+                    "currentWord VARCHAR(255), " +
+                    "incorrectLetter VARCHAR(255), " +
+                    "PRIMARY KEY (playerName))");
+        } catch (SQLException e) {
+            throw new RuntimeException("Error createSaveGuessTable", e);
+        }
+    }
+
 
     private static void createLeaderboardTable(Connection connection) {
         try (Statement statement = connection.createStatement()) {
@@ -295,27 +315,39 @@ public class HangmanGame {
     // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ save game info in DB ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 
-    private static void savePlayerProgress(Connection connection, String playerName, int gameState, String words, ArrayList<Character> incorrectLetter, Timestamp game_start_time, Timestamp game_end_time, int newScore) {
-        String updateQuery = "INSERT INTO int_SaveGame (playerName, gameState, current_word, incorrectLetter, tries, game_start_time, game_end_time, duration, score) VALUES (?, ?, ?, ?, ?, ?, ?, make_interval(secs => ?), ?)";
+    private static void saveGameProgress(Connection connection, String playerName, ArrayList<Character> incorrectLetter, Timestamp game_start_time, Timestamp game_end_time, int score) {
+        String updateQuery = "INSERT INTO int_SaveGame (playerName, tries, game_start_time, game_end_time, duration, score) VALUES (?, ?, ?, ?, make_interval(secs => ?), ?) " +
+                "ON CONFLICT (playerName) DO UPDATE SET tries = EXCLUDED.tries, game_start_time = EXCLUDED.game_start_time, game_end_time = EXCLUDED.game_end_time, duration = EXCLUDED.duration, score = EXCLUDED.score";
+
+        try (PreparedStatement preparedStatement = connection.prepareStatement(updateQuery)) {
+            preparedStatement.setString(1, playerName);
+            preparedStatement.setInt(2, incorrectLetter.size());
+            preparedStatement.setTimestamp(3, game_start_time);
+            preparedStatement.setTimestamp(4, game_end_time);
+            long duration = (game_end_time.getTime() - game_start_time.getTime()) / 1000;
+            preparedStatement.setLong(5, duration);
+            preparedStatement.setInt(6, score);
+            preparedStatement.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Error saving game progress to the database", e);
+        }
+    }
+
+    private static void saveGuessProgress(Connection connection, String playerName, int gameState, String words, ArrayList<Character> incorrectLetter) {
+        String updateQuery = "INSERT INTO SaveGuess (playerName, gameState, currentWord, incorrectLetter) VALUES (?, ?, ?, ?) " +
+                "ON CONFLICT (playerName) DO UPDATE SET gameState = EXCLUDED.gameState, currentWord = EXCLUDED.currentWord, incorrectLetter = EXCLUDED.incorrectLetter";
 
         try (PreparedStatement preparedStatement = connection.prepareStatement(updateQuery)) {
             preparedStatement.setString(1, playerName);
             preparedStatement.setInt(2, gameState);
             preparedStatement.setString(3, words);
             preparedStatement.setString(4, listToString(incorrectLetter));
-            preparedStatement.setInt(5, incorrectLetter.size()); // Assuming tries is the count of incorrect letters
-            preparedStatement.setTimestamp(6, game_start_time);
-            preparedStatement.setTimestamp(7, game_end_time);
-            long durationInSeconds = (game_end_time.getTime() - game_start_time.getTime()) / 1000;
-            preparedStatement.setLong(8, durationInSeconds);
-            preparedStatement.setInt(9, newScore);
 
             preparedStatement.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Error saving player progress to the database", e);
+            throw new RuntimeException("Error saving guess progress to the database", e);
         }
     }
-
 
 
     private static String listToString(ArrayList<Character> list) {
@@ -517,7 +549,7 @@ public class HangmanGame {
     public static void displayChoice() // Function to display the rules of the game
     {
         System.out.println(
-                        "╔═══════════════════════════════════════════════════════════════════════════╗\n" +
+                "╔═══════════════════════════════════════════════════════════════════════════╗\n" +
                         "║                                                                           ║\n" +
                         "║                                                                           ║\n" +
                         "║                                                                           ║\n" +
@@ -585,7 +617,7 @@ public class HangmanGame {
                         "║          4) If the word is guessed before the maximum number of incorrect guesses,           ║\n" +
                         "║             the player continues to the next level.                                          ║\n" +
                         "║                                                                                              ║\n" +
-                        "║          5) 1 guess = 1 point                                                               ║\n" +
+                        "║          5) 1 letter guess = 1 point                                                         ║\n" +
                         "╚══════════════════════════════════════════════════════════════════════════════════════════════╝");
     }
 
@@ -685,7 +717,7 @@ public class HangmanGame {
         String draw =
                 "╔═══════════════════════════════════════════════╦════════════════════════════════╗\n" +
                         "║                                               ║       WRONG GUESSES            ║\n" +
-                        "║       " + wordHide + "                               ╠════════════════════════════════╣\n" +
+                        "║       " + wordHide + "                        ╠════════════════════════════════╣\n" +
                         "║                                               ║" + incorrectLetter + "                              ║\n" +
                         "║                                               ║       TRY                      ║\n" +
                         "║                                               ╠════════════════════════════════╣\n" +
@@ -939,8 +971,6 @@ public class HangmanGame {
         System.out.println(
                 "╔═════════════════════════════════════════════════════════════════════════════════════════════════════════╗\n" +
                         "║                                                                                                         ║\n" +
-                        "║                                                                                                         ║\n" +
-                        "║                                                                                                         ║\n" +
                         "║  ░██╗░░░░░░░██╗██╗░░██╗░█████╗░░█████╗░░█████╗░██╗██╗                                                   ║\n" +
                         "║  ░██║░░██╗░░██║██║░░██║██╔══██╗██╔══██╗██╔══██╗██║██║                                                   ║\n" +
                         "║  ░╚██╗████╗██╔╝███████║██║░░██║███████║███████║██║██║                                                   ║\n" +
@@ -962,8 +992,6 @@ public class HangmanGame {
                         "║  ██╔══██╗██║░░██║░╚═══██╗░╚═══██╗░░░                                                                    ║\n" +
                         "║  ██████╦╝╚█████╔╝██████╔╝██████╔╝██╗                                                                    ║\n" +
                         "║  ╚═════╝░░╚════╝░╚═════╝░╚═════╝░╚═╝                                                                    ║\n" +
-                        "║                                                                                                         ║\n" +
-                        "║                                                                                                         ║\n" +
                         "╚═════════════════════════════════════════════════════════════════════════════════════════════════════════╝");
     }
 
